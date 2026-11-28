@@ -1,0 +1,12 @@
+# local toolchain and environments
+tools/node/
+tools/node-version.txt
+tools/pico-cli/
+**/.venv/
+**/__pycache__/
+# Android / Gradle
+.gradle/
+build/
+local.properties
+*.apk
+setup-logs/
