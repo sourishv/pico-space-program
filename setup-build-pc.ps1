@@ -87,6 +87,16 @@ if ($Root -match 'Dropbox|OneDrive') {
     exit 1
 }
 
+$cs = Get-CimInstance Win32_ComputerSystem
+$ramGB = [math]::Round($cs.TotalPhysicalMemory / 1GB)
+$cpuName = (Get-CimInstance Win32_Processor | Select-Object -First 1).Name.Trim()
+$gpuNames = (Get-CimInstance Win32_VideoController | ForEach-Object { $_.Name }) -join ', '
+Write-Host "  $($env:COMPUTERNAME): $cpuName, $ramGB GB RAM, $gpuNames"
+if ($ramGB -lt 24) {
+    Write-Host '  Warning: the PICO Emulator reserves 6 GB of RAM. On a 16 GB laptop (i5-1135G7) it could not start at 6 GB,' -ForegroundColor Yellow
+    Write-Host '  and at 4 GB the PICO shell crash-looped with the CPU at 100%. Prefer a PC with 24+ GB RAM and a desktop CPU.' -ForegroundColor Yellow
+}
+
 $missing = @()
 $git = Find-Command @('git')
 if ($git) { Write-Host "  $(Get-FirstLine $git @('--version'))" } else { $missing += 'git             ->  winget install Git.Git' }
@@ -119,6 +129,18 @@ foreach ($spec in @('py -3', 'python')) {
 if (-not $Py) { $missing += 'Python 3.10+    ->  winget install Python.Python.3.12' }
 
 $claude = Find-Command @('claude')
+if (-not $claude) {
+    # The Claude Code VS Code extension bundles the CLI. Use the newest one for this script's commands.
+    $bundled = Get-ChildItem -Path (Join-Path $HOME '.vscode\extensions') -Filter 'anthropic.claude-code-*' -Directory -ErrorAction SilentlyContinue |
+        Sort-Object LastWriteTime -Descending |
+        ForEach-Object { Join-Path $_.FullName 'resources\native-binary\claude.exe' } |
+        Where-Object { Test-Path $_ } | Select-Object -First 1
+    if ($bundled) {
+        $env:PATH = (Split-Path $bundled) + ';' + $env:PATH
+        $claude = $bundled
+        Write-Host '  (using the Claude Code CLI bundled with the VS Code extension)'
+    }
+}
 if ($claude) { Write-Host "  claude $(Get-FirstLine $claude @('--version'))" }
 else { $missing += 'Claude Code CLI ->  irm https://claude.ai/install.ps1 | iex   (then run "claude" once to sign in)' }
 
@@ -156,6 +178,16 @@ try {
     # ------------------------------------------------------------------------------------------ 3
     Write-Step 3 "pico-cli setup (Agent: $AgentTool, region: $Region). Can take several minutes"
     Invoke-Native $pico @('setup', '--agent-tool', $AgentTool, '--region', $Region, '--yes') 'pico-cli setup'
+    # setup records PICO_HOME in ~/.pico/config.json but doesn't export it; builds and new sessions need it.
+    $picoConfig = Join-Path $HOME '.pico\config.json'
+    if (Test-Path $picoConfig) {
+        $picoHome = (Get-Content $picoConfig -Raw | ConvertFrom-Json).picoHome
+        if ($picoHome -and -not [Environment]::GetEnvironmentVariable('PICO_HOME', 'User')) {
+            [Environment]::SetEnvironmentVariable('PICO_HOME', $picoHome, 'User')
+            Write-Host "  Saved PICO_HOME=$picoHome for new terminals."
+        }
+        if ($picoHome) { $env:PICO_HOME = $picoHome }
+    }
 
     # ------------------------------------------------------------------------------------------ 4
     Write-Step 4 'EIS dataset and 3D models'
@@ -175,8 +207,8 @@ try {
         Write-Host "  Project already exists at $Project"
     } else {
         New-Item -ItemType Directory -Force -Path $App -ErrorAction Stop | Out-Null
-        Invoke-Native $pico @('project', 'create', '--template', 'volumetric', '--dir', $App, '--name', 'ImpedanceAtlas',
-            '--package', 'com.sourishv.impedanceatlas') 'pico-cli project create'
+        Invoke-Native $pico @('project', 'create', '--sdk-type', 'spatial', '--template', 'volumetric', '--dir', $App,
+            '--name', 'ImpedanceAtlas', '--package', 'com.sourishv.impedanceatlas') 'pico-cli project create'
         $Project = Find-SpatialProject
         if (-not $Project) { throw "project create finished, but no settings.gradle(.kts) was found under $App." }
         Write-Host "  Created at $Project"
@@ -203,7 +235,7 @@ try {
         Write-Step 7 'PICO Emulator (free download)'
         & $pico emulator setup 2>&1 | Tee-Object -FilePath (Join-Path $Logs 'emulator-setup.txt')
         try {
-            Invoke-Native $pico @('emulator', 'install') 'pico-cli emulator install'
+            Invoke-Native $pico @('emulator', 'install', '--yes') 'pico-cli emulator install'
             $avds = (& $pico emulator list 2>&1 | Out-String)
             if ($avds -match 'ImpedanceAtlas_Emu') {
                 Write-Host '  AVD ImpedanceAtlas_Emu already exists.'
@@ -223,6 +255,7 @@ try {
     $doctorExit = $LASTEXITCODE
     $meaning = @{ 0 = 'all checks passed'; 4 = 'usable, with warnings'; 3 = 'errors found' }
     Write-Host "  doctor exit code $doctorExit ($($meaning[$doctorExit]))"
+    Write-Host '  Expected on US Windows: managed-tool.* items for pico-aps/auth/release/sgs (store tools, not needed here).' -ForegroundColor DarkGray
     try {
         $doc = Get-Content $doctorJson -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
         foreach ($group in @($doc.data.checks)) {

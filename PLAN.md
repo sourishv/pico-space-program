@@ -84,6 +84,11 @@ The PICO Spatial SDK's glTF/GLB loading and vertex-colour support haven't been c
 - The tools are free, and building uses the Claude Code plan you already have.
 - The optional AI inspector needs model credits. Use PICO's free credits or leave it out.
 
+**Laptop test (2026-11-28): the laptop can't run the emulator, so use the NVIDIA PC.**
+- The full toolchain works on the laptop: PICO CLI, `pico-cli setup`, the `app/` project, and a successful APK build.
+- The emulator couldn't start with its default 6 GB of RAM (16 GB laptop, 1 GB page file). With 4 GB it booted, but the emulator took about 90% of the i5-1135G7's CPU and PICO's shell crash-looped, so no app could open.
+- The laptop is still fine for code, assets and APK builds. Running and recording need a stronger PC. `setup-logs\` on the laptop has the logs.
+
 **On the NVIDIA PC:**
 1. Copy this folder somewhere that isn't synced, e.g. `C:\Users\<you>\AndroidStudioProjects\pico-space-program` (not Dropbox or OneDrive).
 2. Check what's missing:
