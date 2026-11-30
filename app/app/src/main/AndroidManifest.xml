@@ -27,7 +27,7 @@
             <!-- The unique name/id of a WindowContainer -->
             <meta-data
                 android:name="pico.spatial.windowcontainer.id"
-                android:value="YourVolumetricWindowContainer" />
+                android:value="girder" />
 
             <!-- Form/style of the WindowContainer
                 "0": Form.Automatic, a system default setting, set to Form.Planar currently (default)
@@ -43,7 +43,7 @@
              -->
             <meta-data
                 android:name="pico.spatial.windowcontainer.defaultsize"
-                android:value="960x960x960" />
+                android:value="1.4x0.8x0.5" />
 
             <!-- Unit of default size for the WindowContainer
                  "dp" — uses density-independent pixels (default)
@@ -51,7 +51,7 @@
              -->
             <meta-data
                 android:name="pico.spatial.windowcontainer.defaultsize.unit"
-                android:value="dp" />
+                android:value="meters" />
 
             <!-- Resize type of the WindowContainer
                  "0": ContainerResizeType.Automatic, a system default setting, set to ContainerResizeType.ContentMinSize currently (default)

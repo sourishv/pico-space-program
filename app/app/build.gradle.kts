@@ -38,6 +38,9 @@ android {
     buildFeatures {
         compose = true
     }
+    // The EIS dataset and GLB models are built by eis-assets/build_assets.py; package them straight from
+    // there (eis_dataset.json at the asset root, models/*.glb) so there is one source of truth.
+    sourceSets["main"].assets.srcDirs("src/main/assets", "../../eis-assets/out")
 }
 
 dependencies {

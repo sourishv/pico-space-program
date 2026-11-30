@@ -99,13 +99,23 @@ The PICO Spatial SDK's glTF/GLB loading and vertex-colour support haven't been c
 
 **Later:** narrate or approve the demo video, and click Submit on Devpost. US prizes need a W-9, and the winnings are taxable income.
 
+**Build PC (2026-11-29): the app runs on the emulator.**
+- PC: i7-14700F, 32 GB RAM, RTX 4060. Setup script passed; emulator 6.2.1 boots in about 2 minutes. AVD `ImpedanceAtlas_Emu`.
+- `pico-cli doctor` flags 4 items, none needed: store CLIs (not offered for US Windows), Unity CLI, perf tools, plugin doctor.
+- Smoke test answered the open questions: GLB loads with node names; vertex colours work in GLB and `MeshModel` (unlit and PBR).
+  Material colours need sRGB→linear conversion. GLBs without normals shade flat, so the girder is built from SDK primitives.
+- Impedance Atlas v1 is built: the girder volume (true-scale girder, 8 markers, rust, month slider, Play) and the spectrum
+  volume beside it (3D curves with Bode shadows on the walls, real measured points, landscape view, report, Nyquist).
+  Every spot and the plot are accessibility nodes; `tools/emulator_e2e.py` drives the app through them and checks the data.
+- Gradle needs JDK 21: `$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'`.
+
 ## Milestones
 | By | Milestone |
 |---|---|
-| Dec 7 | Toolchain installed. The official "orrery" smoke test runs on the emulator. GLB loading confirmed. |
-| Dec 14 | Girder in passthrough with markers and a working time slider |
+| Dec 7 | ✅ (Nov 29) Toolchain installed. Smoke test runs on the emulator. GLB loading confirmed. |
+| Dec 14 | ✅ (Nov 29) Girder in passthrough with markers and a working time slider |
 | Dec 16 | Watch the live session "Bring Your App to Any Platform with AI" (10:00 PT) |
-| Dec 21 | Spectrum volume with Nyquist/Bode projections; landscape surface |
+| Dec 21 | ✅ (Nov 29) Spectrum volume with Nyquist/Bode projections; landscape surface |
 | Jan 4 | Report panel, hand interactions, polish. Decide on entry 2. |
 | Jan 11 | AI inspector (if credits come through). Agentic-workflow write-up. |
 | Jan 18 | Demo video v1 and README |

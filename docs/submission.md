@@ -1,0 +1,87 @@
+# Devpost submission draft: Impedance Atlas
+
+Track: **Android/Kotlin (PICO Spatial SDK)**. Also eligible: *Best use of Agentic Work*.
+
+## Project name
+Impedance Atlas
+
+## Elevator pitch (≤ 200 characters)
+An impedance spectrum is one 3D curve; Bode plots are its shadows. Inspect a true-scale steel girder's
+coating as it ages, spot by spot, in your room.
+
+## About the project
+
+### Inspiration
+Corrosion engineers check protective coatings with electrochemical impedance spectroscopy (EIS). One
+measurement is a spectrum over six decades of frequency, and on a screen it has to be split into three
+plots (Nyquist, Bode magnitude, Bode phase) that you learn to read side by side. I build EIS analysis
+software and have a real coating measurement from a PalmSens potentiostat. In space, the spectrum
+doesn't need splitting: it is one curve, and the classic plots are its shadows.
+
+### What it does
+- A 1.2 m steel girder stands at true scale in your room with 8 inspection spots, coloured by coating
+  health (|Z| at 0.1 Hz).
+- A month slider (or Play) ages the coating over 24 months: the drip edge fails first, then the
+  bearings. Rust spreads where the coating has failed.
+- Tap a spot: a second volume opens beside the girder with that spot's spectrum as a 3D curve in
+  (log f, log |Z|, phase). The Bode magnitude plot is its shadow on the back wall and the Bode phase plot
+  its shadow on the floor. Every inspection is shown, with the selected one highlighted, and the plot
+  turns in your hands.
+- A report gives health, |Z| at 0.1 Hz, change since the last inspection, modelled damage, and when the
+  spot crossed (or, from inspections so far, is projected to cross) the 100 kΩ failure line. It also
+  shows the Nyquist plot.
+- A 24-month landscape view shows |Z| over frequency and time as a surface coloured by phase.
+- The north bearing at month 12 is a **real measurement**: its 26 points float on the fitted curve.
+  Every other spectrum is simulated from the circuit fitted to it, and the app says so.
+
+### How we built it
+Kotlin and PICO Spatial SDK 6.2.8: two volumetric WindowContainers sharing Compose state, with ECS
+entities built in code. The spectrum tubes and the phase-coloured landscape are `MeshModel`s generated at
+runtime from the dataset. The Bode walls are textures whose plot area maps 1:1 onto the box faces, so
+the drawn curves sit exactly where the 3D curve's shadows fall. Interaction uses collision + interactable
+components with spatial tap and drag gestures; UI is SpatialUI on glass panels. A Python pipeline fits a
+coating circuit to the real spectrum (0.29 % relative error) and simulates the ageing.
+
+### Built with AI agents
+The whole app was written by Claude Code with the PICO CLI and PICO's agent plugin (Spatial skills and
+SDK knowledge base). The agent:
+- tested what the emulator renders before designing (GLB loading, vertex colours, materials);
+- built the app and checked every build in spatial screenshots, moving the emulator camera with
+  `pico-cli camera move`;
+- made every inspection spot an accessibility node with a live value and an *Inspect* action, so screen
+  readers and agents can operate the app;
+- wrote an end-to-end test that drives the app only through those actions (`pico-cli interact`) and
+  checks every value against the dataset. On its first run it caught a crash (a shared material released
+  when no marker used it), which the agent then fixed.
+The full log is in `docs/agentic-workflow.md`.
+
+### Challenges
+- The emulator would not run on a 16 GB laptop; the work moved to a desktop PC.
+- Spatial windows can't be tapped with `adb input`. Accessibility semantics solved this for people and
+  agents alike.
+- Resource lifetimes: a shared material is released when no entity uses it, so shared materials are
+  made global.
+
+### What's next
+Live data from a potentiostat, more structures, and an AI inspector that writes the inspection summary
+from the numbers.
+
+## Built with
+kotlin, android, jetpack-compose, pico-spatial-sdk, pico-cli, pico-emulator, claude-code, python,
+scipy, numpy
+
+## Testing instructions (for judges)
+1. Install the APK on the PICO Emulator 6.2: `pico-cli app install app-debug.apk`, then
+   `pico-cli app launch com.sourishv.impedanceatlas`.
+2. Aim with the mouse and click to pinch. Click a coloured spot on the girder to open its spectrum.
+   Drag the month slider or press *Play 24 months*. Drag the spectrum box to turn it. Switch between
+   *Spectrum curve* and *24-month landscape* in the report.
+3. For the real measurement, set the month to 12 and click the leftmost spot, on the bottom flange
+   over the left pier (Bearing area, north).
+4. Automated check: `python tools/emulator_e2e.py` (needs the repo).
+
+## Checklist before submitting
+- [ ] Demo video under 3 minutes, showing the real app (raw clips in `setup-logs/video/`)
+- [ ] Make the repo public, or attach the APK and share the repo with the judges (it is private now)
+- [ ] Screenshots: `docs/media/`
+- [ ] Read the official rules on Devpost (the agent couldn't read Devpost directly)
