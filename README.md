@@ -65,6 +65,11 @@ says on the main panel and in every report that the other spectra are simulated.
 
 In the emulator, aim with the mouse and click to pinch: click a spot to inspect it, drag the spectrum box to turn it.
 
+The demo video is made the same way: `python tools\record_demo.py` plays a fixed story through the
+app's accessibility actions and typed emulator camera moves while `pico-cli` records, and
+`tools\.venv\Scripts\python tools\make_video.py` adds the title, captions and closing card
+(free ffmpeg from `imageio-ffmpeg`).
+
 ## How it is built
 
 - **Two volumes.** `girder` (1.4 × 0.8 × 0.5 m, the default container) and `spectrum`

@@ -81,7 +81,9 @@ scipy, numpy
 4. Automated check: `python tools/emulator_e2e.py` (needs the repo).
 
 ## Checklist before submitting
-- [ ] Demo video under 3 minutes, showing the real app (raw clips in `setup-logs/video/`)
+- [ ] Demo video under 3 minutes, showing the real app: v1 is `setup-logs/video/impedance-atlas-demo.mp4`
+      (1:50, captions, no narration; git-ignored). Upload it to YouTube (unlisted is fine) and paste the link.
+      To redo it: `python tools/record_demo.py`, then `tools\.venv\Scripts\python tools\make_video.py`.
 - [ ] Make the repo public, or attach the APK and share the repo with the judges (it is private now)
 - [ ] Screenshots: `docs/media/`
 - [ ] Read the official rules on Devpost (the agent couldn't read Devpost directly)

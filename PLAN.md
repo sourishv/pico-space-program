@@ -108,6 +108,15 @@ The PICO Spatial SDK's glTF/GLB loading and vertex-colour support haven't been c
   volume beside it (3D curves with Bode shadows on the walls, real measured points, landscape view, report, Nyquist).
   Every spot and the plot are accessibility nodes; `tools/emulator_e2e.py` drives the app through them and checks the data.
 - Gradle needs JDK 21: `$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'`.
+- This repo commits as `sourishv <15707178+sourishv@users.noreply.github.com>` (repo-local git config): GitHub blocks
+  pushes that expose the private email.
+
+**Left for the owner (needs your accounts or decisions):**
+1. Watch the demo video v1; narrate over it or ask for changes. Upload it (YouTube, unlisted is fine).
+2. Decide how judges get the app: make this repo public, or attach the APK and share the repo. It is private now.
+3. Read the official rules on Devpost (Claude couldn't), then paste `docs/submission.md` into the form and submit.
+4. Optional: AI inspector for the Frontier Models prize once PICO's free model credits arrive (December).
+5. Entry 2 decision by mid-December.
 
 ## Milestones
 | By | Milestone |
@@ -118,6 +127,6 @@ The PICO Spatial SDK's glTF/GLB loading and vertex-colour support haven't been c
 | Dec 21 | ✅ (Nov 29) Spectrum volume with Nyquist/Bode projections; landscape surface |
 | Jan 4 | Report panel, hand interactions, polish. Decide on entry 2. |
 | Jan 11 | AI inspector (if credits come through). Agentic-workflow write-up. |
-| Jan 18 | Demo video v1 and README |
+| Jan 18 | ✅ (Nov 29) Demo video v1 (1:50, captioned, `setup-logs\video\impedance-atlas-demo.mp4`) and README |
 | Jan 25 | Entry 2 finished |
 | Jan 30 | Final videos, APKs, testing instructions; submit (deadline Feb 1, 12:00 PT) |

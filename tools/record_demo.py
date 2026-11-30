@@ -15,7 +15,7 @@ from pathlib import Path
 
 from emulator_e2e import PKG, ROOT, run
 
-SESSION = "impedance-atlas-demo"
+SESSION = f"impedance-atlas-demo-{int(time.time())}"  # a session can own only one recording
 
 
 class Story:
@@ -36,8 +36,10 @@ class Story:
             args += ["--arguments", json.dumps(arguments)]
         run(args)
 
-    def camera(self, text: str) -> None:
-        run(["camera", "move", "--device", self.device, "--text", text, "--format", "plain", "--ttl", "1800"],
+    def camera(self, *steps: dict) -> None:
+        """Typed camera plan (moves use the current camera axes); durations make the motion smooth."""
+        plan = json.dumps({"version": 1, "steps": list(steps)})
+        run(["camera", "move", "--device", self.device, "--intent-json", plan, "--format", "plain", "--ttl", "1800"],
             timeout=300)
 
     def month(self, index: int) -> None:
@@ -72,7 +74,8 @@ def main() -> None:
     try:
         s.mark("room")
         time.sleep(3)
-        s.camera("move forward 0.9 meters")
+        # Framing measured with square spatial screenshots (the recording is the square eye view).
+        s.camera({"kind": "move", "direction": "forward", "distanceMeters": 0.5, "durationMs": 2500})
         s.mark("girder")
         time.sleep(4)
         s.act(text="▶ Play 24 months")
@@ -86,10 +89,12 @@ def main() -> None:
         s.act(semantic_id="girder.spot.bearing_n")
         s.mark("inspect")
         time.sleep(3)
-        run(["camera", "reset", "--device", a.device])
-        s.camera("turn right 38 degrees, then move forward 1.1 meters")
+        # One continuous move to the spectrum volume, which opens to the right of the girder.
+        s.camera({"kind": "move", "direction": "backward", "distanceMeters": 0.5, "durationMs": 1500},
+                 {"kind": "in-place", "horizontalDegrees": 52, "verticalDegrees": 0, "durationMs": 2200},
+                 {"kind": "move", "direction": "forward", "distanceMeters": 0.7, "durationMs": 2200})
         s.mark("spectrum")
-        time.sleep(5)
+        time.sleep(6)
         s.mark("turning")
         for act in ("turn_left", "turn_left", "turn_right", "turn_right", "turn_right", "reset_view"):
             s.act(semantic_id="spectrum.plot", action=act)
@@ -97,7 +102,7 @@ def main() -> None:
         s.mark("turned")
         s.act(text="24-month landscape")
         s.mark("landscape")
-        time.sleep(5)
+        time.sleep(6)
         s.act(text="Spectrum curve")
         s.act(text="Later ▶")
         s.mark("month18")

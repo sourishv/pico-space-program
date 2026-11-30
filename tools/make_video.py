@@ -41,16 +41,16 @@ def captions() -> dict[str, str]:
     data = json.loads((ROOT / "eis-assets" / "out" / "eis_dataset.json").read_text(encoding="utf-8"))
     bn = next(l for l in data["locations"] if l["id"] == "bearing_n")["runs"]
     return {
-        "room": "A steel girder at true scale (1.2 m), with 8 spots inspected by EIS",
-        "girder": "Each spot's colour is its coating health: |Z| at 0.1 Hz",
-        "play": "Play 24 months: the drip edge fails first, then the bearings",
-        "aged": "Month 24: rust has spread where the coating failed",
-        "month12": "Back to month 12",
-        "inspect": f"Tap the north bearing: month 12 is a real PalmSens measurement ({ohms(bn[6]['z_mag_lowest_f_ohm'])})",
-        "spectrum": "One spectrum is one 3D curve. The Bode plots are its shadows on the walls",
-        "turning": "Turn it in your hands. White beads: the 26 measured points on the fitted circuit",
-        "landscape": "24 months as a landscape: |Z| over frequency and time, coloured by phase",
-        "month18": f"Month 18: the bearing has failed ({ohms(bn[7]['z_mag_lowest_f_ohm'])} at 0.1 Hz)",
+        "room": "A 1.2 m steel girder at true scale in your room. EIS inspects its coating at 8 spots.",
+        "girder": "Each spot glows with its coating health, from |Z| at 0.1 Hz: green ≥ 10 MΩ, red < 100 kΩ.",
+        "play": "Play 24 months. The coating ages: the drip edge fails first, then the bearings.",
+        "aged": "Month 24. Rust has spread where the coating failed.",
+        "month12": "Back to month 12.",
+        "inspect": f"Tap the north bearing. Its month-12 spectrum is a real PalmSens measurement ({ohms(bn[6]['z_mag_lowest_f_ohm'])}).",
+        "spectrum": "One spectrum is one 3D curve: frequency, |Z| and phase. The Bode plots are its shadows on the wall and the floor.",
+        "turning": "Turn it in your hands. The white beads are the 26 measured points, sitting on the fitted circuit.",
+        "landscape": "24 months as a landscape: |Z| over frequency and time, coloured by phase.",
+        "month18": f"Month 18: the bearing has failed ({ohms(bn[7]['z_mag_lowest_f_ohm'])} at 0.1 Hz).",
     }
 
 
@@ -69,14 +69,39 @@ def card(path: Path, title: str, lines: list[str], small: str) -> None:
     img.save(path)
 
 
-def caption_png(path: Path, text: str) -> None:
-    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+PANEL_W = W - H  # right-hand panel beside the square headset view
+
+
+def wrap(d: ImageDraw.ImageDraw, text: str, f: ImageFont.FreeTypeFont, width: int) -> list[str]:
+    lines, cur = [], ""
+    for word in text.split():
+        trial = (cur + " " + word).strip()
+        if d.textlength(trial, font=f) <= width:
+            cur = trial
+        else:
+            lines.append(cur)
+            cur = word
+    return lines + [cur] if cur else lines
+
+
+def panel_png(path: Path, text: str | None, step: str = "") -> None:
+    """The panel to the right of the square view: title, the current caption, footer."""
+    img = Image.new("RGB", (PANEL_W, H), (16, 22, 30))
     d = ImageDraw.Draw(img)
-    f = font(46, True)
-    tw = d.textlength(text, font=f)
-    box = (W / 2 - tw / 2 - 36, H - 170, W / 2 + tw / 2 + 36, H - 82)
-    d.rounded_rectangle(box, radius=22, fill=(10, 14, 20, 200))
-    d.text((W / 2, (box[1] + box[3]) / 2), text, font=f, fill=(255, 255, 255, 255), anchor="mm")
+    d.text((56, 70), "Impedance Atlas", font=font(44, True), fill=(255, 255, 255))
+    d.text((56, 128), "PICO OS 6 spatial app · PICO Emulator", font=font(26), fill=(140, 155, 170))
+    d.line([(56, 182), (PANEL_W - 56, 182)], fill=(50, 62, 76), width=2)
+    if step:
+        d.text((56, 230), step, font=font(26, True), fill=(110, 170, 255))
+    if text:
+        f = font(46, True)
+        y = 290
+        for ln in wrap(d, text, f, PANEL_W - 112):
+            d.text((56, y), ln, font=f, fill=(240, 244, 248))
+            y += 64
+    for i, ln in enumerate(["Recorded on the PICO Emulator.", "Driven by an agent through the app's",
+                            "public accessibility actions."]):
+        d.text((56, H - 150 + i * 36), ln, font=font(26), fill=(120, 135, 150))
     img.save(path)
 
 
@@ -108,25 +133,30 @@ def main() -> None:
           "through the app's accessibility actions."],
          "PICO Build with AI · Android/Kotlin track")
 
-    # Captions: each from its mark to the next mark (the raw video's own timeline).
-    inputs, chain, last = ["-i", str(raw)], "[0:v]scale=1920:1080:force_original_aspect_ratio=decrease," \
-        "pad=1920:1080:(ow-iw)/2:(oh-ih)/2,fps=30[v0]", "v0"
-    n = 1
+    # Square headset view on the left, caption panel on the right. The recording runs ~3.3 s behind
+    # the step marks (measured from frame differences), so captions shift by LAG.
+    LAG = 2.8
+    panel_png(work / "panel-base.png", None)
+    inputs = ["-i", str(raw), "-i", str(work / "panel-base.png")]
+    chain = ("[0:v]scale=1080:1080,fps=30,pad=1920:1080:0:0:color=0x10161e[v0];"
+             "[v0][1:v]overlay=1080:0[v1]")
+    last, n = "v1", 2
+    shown = [m for m in marks if m["key"] in caps]
     for i, m in enumerate(marks):
         text = caps.get(m["key"])
         if not text:
             continue
-        start = m["t"]
-        end = marks[i + 1]["t"] if i + 1 < len(marks) else total
-        end = max(end, start + 2.5)
-        png = work / f"cap-{n:02d}-{m['key']}.png"
-        caption_png(png, text)
+        start = m["t"] + LAG
+        end = (marks[i + 1]["t"] + LAG) if i + 1 < len(marks) else total
+        end = min(max(end, start + 2.5), total)
+        png = work / f"panel-{n:02d}-{m['key']}.png"
+        panel_png(png, text, f"{shown.index(m) + 1} / {len(shown)}")
         inputs += ["-i", str(png)]
-        chain += f";[{last}][{n}:v]overlay=0:0:enable='between(t,{start:.2f},{end:.2f})'[v{n}]"
+        chain += f";[{last}][{n}:v]overlay=1080:0:enable='between(t,{start:.2f},{end:.2f})'[v{n}]"
         last = f"v{n}"
         n += 1
     ff(*inputs, "-filter_complex", chain, "-map", f"[{last}]", "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p",
-       "-preset", "medium", "-crf", "20", str(work / "main.mp4"))
+       "-preset", "medium", "-crf", "20", "-r", str(FPS), str(work / "main.mp4"))
 
     for name, secs in (("title", 4), ("outro", 7)):
         ff("-loop", "1", "-i", str(work / f"{name}.png"), "-t", str(secs), "-r", str(FPS),
