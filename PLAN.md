@@ -140,18 +140,16 @@ The PICO Spatial SDK's glTF/GLB loading and vertex-colour support haven't been c
 - The app and the video say "potentiostat" instead of the PalmSens brand (the rules bar third-party trademarks in the
   video). Re-verified on the emulator, video re-recorded (2:18), APK `impedance-atlas-v1.1.apk` on release v1.1.
   Release v1.0 is superseded.
-- Judge access is **not done**: GitHub refuses a read-only collaborator on a personal repo ("Cannot assign
-  picospaceprogram-judge permission of read"). Personal repos only offer full write access to collaborators.
+- Repo made public on 2026-12-05 (the owner's choice), so judges need no collaborator invite. The history was
+  checked first: only the noreply author address, no keys or tokens.
 
 **Left for the owner (needs your accounts or decisions):**
 1. Join the PICO Space Program Discord (https://discord.gg/bCFgjmjKCr) and register at app.picospaceprogram.com.
-2. Judge access. Either make the repo public, or move it into a free GitHub organization (which has a Read role) and
-   add `@picospaceprogram-judge` there with Read. Inviting them to the personal repo would give write access.
-3. Watch demo video v2 (`setup-logs\video\impedance-atlas-demo.mp4`); narrate over it or ask for changes. Upload it
+2. Watch demo video v2 (`setup-logs\video\impedance-atlas-demo.mp4`); narrate over it or ask for changes. Upload it
    to YouTube as **public**.
-4. Paste `docs/submission.md` into the Devpost form and submit it yourself.
-5. Optional: AI inspector for the Frontier Models prize once the AI credits arrive (December).
-6. Entry 2 decision by mid-December. Point it at a different track or category than entry 1.
+3. Paste `docs/submission.md` into the Devpost form and submit it yourself.
+4. Optional: AI inspector for the Frontier Models prize once the AI credits arrive (December).
+5. Entry 2 decision by mid-December. Point it at a different track or category than entry 1.
 
 ## Milestones
 | By | Milestone |

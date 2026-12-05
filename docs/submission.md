@@ -92,8 +92,7 @@ From the official rules (read on Devpost on 2026-11-29):
 - [ ] Register at app.picospaceprogram.com. Entry doesn't need it, but the AI credits do, and finalists must have
       registered by Feb 1 to be invited to the finale.
 - [x] License: MIT (`LICENSE`), shown in the repo's About section.
-- [ ] Repo access: make it public, or give `@picospaceprogram-judge` read-only access. A personal repo can't have
-      read-only collaborators (GitHub only offers write), so that needs a free GitHub organization. Don't change the
+- [x] Repo: public (https://github.com/sourishv/pico-space-program), so the judge needs no invite. Don't change the
       repo after the submission period ends until the winners are announced (around Feb 25).
 - [x] APK: `impedance-atlas-v1.1.apk` on the v1.1 GitHub release (passed the end-to-end check on 2026-12-05). It must
       stay available and unchanged until the winners are announced.
