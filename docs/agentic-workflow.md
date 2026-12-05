@@ -64,6 +64,10 @@ and checked each build on the emulator from screenshots:
 | `set_progress 6` on the slider jumped to month 24 | The slider's accessibility range is 0–1; use `index / 8` |
 | During Play the accessibility root sometimes didn't answer within 2 s: each month rebuilt 9 tubes and two large textures on the UI thread | Spot-level content (thin tubes, wall textures) is rebuilt only when the spot changes; a month change replaces one highlighted tube and its two shadow tubes, and the Nyquist bitmap is drawn off the main thread |
 
+![Build 1 as the agent saw it: near-black steel, and the north bearing's spot and label hidden behind a stiffener](media/agent-fix-before.jpg)
+
+![After the fixes: lighter paint, the bearing spot on the bottom flange, its label in front of the steel](media/agent-fix-after.jpg)
+
 The verifier also caught a crash that the screenshots couldn't: the marker colours are shared materials,
 and the SDK releases a resource when no entity uses it any more. When every Caution marker had turned
 red, the Caution material was released, and stepping back a month crashed. The fix is to make the
@@ -82,3 +86,7 @@ reader, and lets an agent operate it through `pico-cli interact` with the same a
 published actions: it sets the month, inspects the north bearing, switches to the landscape, steps to
 month 18, turns the plot and presses Play. It checks every spot's published value against
 `eis_dataset.json` and saves a screenshot per step for a person (or a reviewing agent) to look at.
+
+The demo video ends with one real run of it. `tools/record_verifier.py` records the emulator while the
+verifier runs and timestamps every line it prints. The video shows the footage sped up, with that output
+appearing beside it in sync.

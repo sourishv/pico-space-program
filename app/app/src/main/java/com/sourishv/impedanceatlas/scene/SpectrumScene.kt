@@ -153,7 +153,7 @@ class SpectrumScene(private val data: EisDataset) {
                 .also { it.setName("shadow_bode_phase") })
         }
 
-        // Real PalmSens points float on the fitted curve (curve mode, real run only).
+        // Real measured points float on the fitted curve (curve mode, real run only).
         if (mode == SpectrumMode.CURVE && run.isReal && data.measured.locationId == loc.id) {
             val dot = MeshResource.createSphere(0.0075f)
             val white = unlit(srgb(0xFFFFFFFF))

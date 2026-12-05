@@ -48,6 +48,12 @@ says on the main panel and in every report that the other spectra are simulated.
 
 ## Run it on the PICO Emulator (Windows, free)
 
+To try it without building, download `impedance-atlas-v1.1.apk` from the
+[v1.1 release](https://github.com/sourishv/pico-space-program/releases/tag/v1.1). With the emulator running, run
+`pico-cli app install impedance-atlas-v1.1.apk`, then `pico-cli app launch com.sourishv.impedanceatlas`.
+
+To build it yourself:
+
 1. One-time setup: `powershell -NoProfile -ExecutionPolicy Bypass -File .\setup-build-pc.ps1`
    (PICO CLI 0.7.0, `pico-cli setup`, the EIS assets, the emulator and an AVD). Needs 24+ GB RAM for the
    emulator, plus Node 20+, Python 3.10+ and a JDK 21 (Android Studio's `jbr` works).
@@ -65,10 +71,11 @@ says on the main panel and in every report that the other spectra are simulated.
 
 In the emulator, aim with the mouse and click to pinch: click a spot to inspect it, drag the spectrum box to turn it.
 
-The demo video is made the same way: `python tools\record_demo.py` plays a fixed story through the
-app's accessibility actions and typed emulator camera moves while `pico-cli` records, and
-`tools\.venv\Scripts\python tools\make_video.py` adds the title, captions and closing card
-(free ffmpeg from `imageio-ffmpeg`).
+The demo video is made the same way. `python tools\record_demo.py` plays a fixed story through the
+app's accessibility actions and typed emulator camera moves while `pico-cli` records.
+`python tools\record_verifier.py` records a real run of the end-to-end check, with every line it prints.
+Then `tools\.venv\Scripts\python tools\make_video.py` adds the title, captions, the segment on how the
+agent built and verified the app, and the closing card (free ffmpeg from `imageio-ffmpeg`).
 
 ## How it is built
 
@@ -108,3 +115,7 @@ tools/emulator_e2e.py   end-to-end check on the emulator
 Built with Claude Code and the PICO CLI's agent tooling (PICO's Spatial skills and knowledge base).
 See [docs/agentic-workflow.md](docs/agentic-workflow.md) for how the agent planned, built and
 verified the app on the emulator, including how it found what the emulator's rendering supports.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

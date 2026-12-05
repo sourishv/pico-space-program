@@ -133,7 +133,7 @@ object PlotBitmaps {
                 c.drawCircle(xOfLogF(face, log10(ds.measured.frequencyHz[k]), ds.logFRange), yOf(face, log10(mag), yr), 7f, dot)
             }
             val t = paint(0xFFFFFFFF.toInt(), size = 26f, bold = true)
-            val legend = "● month 12: real PalmSens measurement (2025-11-12)"
+            val legend = "● month 12: real potentiostat measurement (2025-11-12)"
             c.drawText(legend, face.plot.right - t.measureText(legend) - 10f, face.plot.top + 36f, t)
         }
         return bmp

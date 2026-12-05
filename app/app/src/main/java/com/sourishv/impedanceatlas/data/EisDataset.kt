@@ -32,7 +32,7 @@ class Run(
     val zLowOhm: Double,
     val health: Health,
 ) {
-    /** True for the one run that is the model fitted to the real PalmSens measurement. */
+    /** True for the one run that is the model fitted to the real potentiostat measurement. */
     val isReal: Boolean get() = source != "simulated"
 }
 

@@ -1,6 +1,7 @@
 # Devpost submission draft: Impedance Atlas
 
-Track: **Android/Kotlin (PICO Spatial SDK)**. Also eligible: *Best use of Agentic Work*.
+Track: **Best Android Track Submission (PICO Spatial SDK / Kotlin)**. Award category: **Best Use of Agentic
+Workflow** (the official rules' names).
 
 ## Project name
 Impedance Atlas
@@ -43,8 +44,8 @@ components with spatial tap and drag gestures; UI is SpatialUI on glass panels. 
 coating circuit to the real spectrum (0.29 % relative error) and simulates the ageing.
 
 ### Built with AI agents
-The whole app was written by Claude Code with the PICO CLI and PICO's agent plugin (Spatial skills and
-SDK knowledge base). The agent:
+The whole app was written by Claude Code (Anthropic's coding agent) running the Claude Opus 5.5 model, with
+the PICO CLI and PICO's agent plugin (Spatial skills and SDK knowledge base). The agent:
 - tested what the emulator renders before designing (GLB loading, vertex colours, materials);
 - built the app and checked every build in spatial screenshots, moving the emulator camera with
   `pico-cli camera move`;
@@ -53,7 +54,8 @@ SDK knowledge base). The agent:
 - wrote an end-to-end test that drives the app only through those actions (`pico-cli interact`) and
   checks every value against the dataset. On its first run it caught a crash (a shared material released
   when no marker used it), which the agent then fixed.
-The full log is in `docs/agentic-workflow.md`.
+The demo video's last 33 seconds show this: the agent's screenshot of build 1 next to the fixed build, then
+a real run of the verifier with its output. The full log is in `docs/agentic-workflow.md`.
 
 ### Challenges
 - The emulator would not run on a 16 GB laptop; the work moved to a desktop PC.
@@ -66,13 +68,17 @@ The full log is in `docs/agentic-workflow.md`.
 Live data from a potentiostat, more structures, and an AI inspector that writes the inspection summary
 from the numbers.
 
+### Track and categories
+Best Android Track Submission (PICO Spatial SDK / Kotlin), and the Best Use of Agentic Workflow category.
+
 ## Built with
-kotlin, android, jetpack-compose, pico-spatial-sdk, pico-cli, pico-emulator, claude-code, python,
-scipy, numpy
+kotlin, android, jetpack-compose, pico-spatial-sdk, pico-cli, pico-emulator, claude-code, claude-opus,
+python, scipy, numpy
 
 ## Testing instructions (for judges)
-1. Install the APK on the PICO Emulator 6.2: `pico-cli app install app-debug.apk`, then
-   `pico-cli app launch com.sourishv.impedanceatlas`.
+1. Download `impedance-atlas-v1.1.apk` from the v1.1 release
+   (https://github.com/sourishv/pico-space-program/releases/tag/v1.1) and install it on the PICO Emulator 6.2:
+   `pico-cli app install impedance-atlas-v1.1.apk`, then `pico-cli app launch com.sourishv.impedanceatlas`.
 2. Aim with the mouse and click to pinch. Click a coloured spot on the girder to open its spectrum.
    Drag the month slider or press *Play 24 months*. Drag the spectrum box to turn it. Switch between
    *Spectrum curve* and *24-month landscape* in the report.
@@ -81,9 +87,23 @@ scipy, numpy
 4. Automated check: `python tools/emulator_e2e.py` (needs the repo).
 
 ## Checklist before submitting
-- [ ] Demo video under 3 minutes, showing the real app: v1 is `setup-logs/video/impedance-atlas-demo.mp4`
-      (1:50, captions, no narration; git-ignored). Upload it to YouTube (unlisted is fine) and paste the link.
-      To redo it: `python tools/record_demo.py`, then `tools\.venv\Scripts\python tools\make_video.py`.
-- [ ] Make the repo public, or attach the APK and share the repo with the judges (it is private now)
+From the official rules (read on Devpost on 2026-11-29):
+- [ ] Join the PICO Space Program Discord (https://discord.gg/bCFgjmjKCr) before you submit. The rules require it.
+- [ ] Register at app.picospaceprogram.com. Entry doesn't need it, but the AI credits do, and finalists must have
+      registered by Feb 1 to be invited to the finale.
+- [x] License: MIT (`LICENSE`), shown in the repo's About section.
+- [ ] Repo access: make it public, or give `@picospaceprogram-judge` read-only access. A personal repo can't have
+      read-only collaborators (GitHub only offers write), so that needs a free GitHub organization. Don't change the
+      repo after the submission period ends until the winners are announced (around Feb 25).
+- [x] APK: `impedance-atlas-v1.1.apk` on the v1.1 GitHub release (passed the end-to-end check on 2026-12-05). It must
+      stay available and unchanged until the winners are announced.
+- [ ] Video: under 3 minutes, showing the app on the emulator, and **public** on YouTube (not unlisted). For Best Use
+      of Agentic Workflow it must also explain how the AI agent built the app; the last 33 s of v2 do that.
+      v2 is `setup-logs/video/impedance-atlas-demo.mp4` (2:18, captions, no narration; git-ignored). To redo it:
+      `python tools/record_demo.py` and `python tools/record_verifier.py` (emulator running), then
+      `tools\.venv\Scripts\python tools\make_video.py`.
+- [ ] Description: inspiration, how it was built (AI tools and models), track and categories, future plans. All of
+      these are above.
+- [x] Keep the Claude Code chat history (the sponsor may ask for it): kept 365 days via `cleanupPeriodDays`.
+- [ ] Fill in and submit the form yourself. The rules void submissions created by bots or scripts.
 - [ ] Screenshots: `docs/media/`
-- [ ] Read the official rules on Devpost (the agent couldn't read Devpost directly)

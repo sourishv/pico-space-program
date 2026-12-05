@@ -150,7 +150,7 @@ fun HeaderPanel(onOpenSpectrum: () -> Unit) {
             }
             Spacer(Modifier.height(8.dp))
             Text(
-                "★ North bearing, month 12 is a real PalmSens measurement (2025-11-12). Every other spectrum is simulated by ageing its fitted circuit. Tap a marker to inspect it.",
+                "★ North bearing, month 12 is a real potentiostat measurement (2025-11-12). Every other spectrum is simulated by ageing its fitted circuit. Tap a marker to inspect it.",
                 style = PicoTheme.typography.labelMedium,
                 color = PicoTheme.colorScheme.labelTertiary,
             )
@@ -268,7 +268,7 @@ fun ReportPanel() {
             } ?: Spacer(Modifier.size(500.dp))
             Spacer(Modifier.height(10.dp))
             Text(
-                if (run.isReal) "Dots: the real PalmSens measurement. Line: the circuit fitted to it (${"%.1f".format(data.fitRelRmse * 100)} % rel. RMSE)."
+                if (run.isReal) "Dots: the real potentiostat measurement. Line: the circuit fitted to it (${"%.1f".format(data.fitRelRmse * 100)} % rel. RMSE)."
                 else "Simulated: the fitted coating circuit aged to this month. Only the north bearing at month 12 is measured.",
                 style = PicoTheme.typography.labelMedium,
                 color = PicoTheme.colorScheme.labelTertiary,

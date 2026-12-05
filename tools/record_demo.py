@@ -74,8 +74,9 @@ def main() -> None:
     try:
         s.mark("room")
         time.sleep(3)
-        # Framing measured with square spatial screenshots (the recording is the square eye view).
-        s.camera({"kind": "move", "direction": "forward", "distanceMeters": 0.5, "durationMs": 2500})
+        # The recording's square eye view is wider than a square spatial screenshot: at 0.5 m the girder
+        # filled only ~63 % of the frame, and at 0.75 m the piers touched its edges.
+        s.camera({"kind": "move", "direction": "forward", "distanceMeters": 0.7, "durationMs": 3000})
         s.mark("girder")
         time.sleep(4)
         s.act(text="▶ Play 24 months")
@@ -90,26 +91,24 @@ def main() -> None:
         s.mark("inspect")
         time.sleep(3)
         # One continuous move to the spectrum volume, which opens to the right of the girder.
-        s.camera({"kind": "move", "direction": "backward", "distanceMeters": 0.5, "durationMs": 1500},
+        s.camera({"kind": "move", "direction": "backward", "distanceMeters": 0.7, "durationMs": 1800},
                  {"kind": "in-place", "horizontalDegrees": 52, "verticalDegrees": 0, "durationMs": 2200},
                  {"kind": "move", "direction": "forward", "distanceMeters": 0.7, "durationMs": 2200})
         s.mark("spectrum")
         time.sleep(6)
         s.mark("turning")
-        for act in ("turn_left", "turn_left", "turn_right", "turn_right", "turn_right", "reset_view"):
+        for act in ("turn_left", "turn_left", "turn_right", "turn_right", "reset_view"):
             s.act(semantic_id="spectrum.plot", action=act)
-            time.sleep(1.4)
-        s.mark("turned")
-        s.act(text="24-month landscape")
-        s.mark("landscape")
-        time.sleep(6)
-        s.act(text="Spectrum curve")
+            time.sleep(0.9)
         s.act(text="Later ▶")
         s.mark("month18")
         time.sleep(4)
-        s.act(text="◀ Earlier")
+        # The landscape comes last, so its caption never sits over the curve view.
+        s.act(text="24-month landscape")
+        s.mark("landscape")
+        time.sleep(6)
         s.mark("end")
-        time.sleep(3)
+        time.sleep(2)
     finally:
         run(["capture", "record", "stop", "--session", SESSION], timeout=300)
         run(["camera", "reset", "--device", a.device])
