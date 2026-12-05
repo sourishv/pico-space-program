@@ -75,6 +75,20 @@ Best Android Track Submission (PICO Spatial SDK / Kotlin), and the Best Use of A
 kotlin, android, jetpack-compose, pico-spatial-sdk, pico-cli, pico-emulator, claude-code, claude-opus,
 python, scipy, numpy
 
+## Image gallery (upload in this order, from `docs/media/`)
+1. `spectrum-north-bearing-month-12.jpg`: One spectrum, one 3D curve: the Bode plots are its shadows on the wall and
+   floor. The white beads are the real measured points (north bearing, month 12).
+2. `girder-month-12.jpg`: The 1.2 m girder at true scale, with 8 spots coloured by coating health. Month 12: the drip
+   edge has failed and rusted, and the north bearing is at Caution.
+3. `landscape-north-bearing-24-months.jpg`: 24 months as one surface: |Z| over frequency and time, coloured by phase.
+   The orange line is month 12, fitted to the real measurement; the rest is simulated.
+4. `agent-fix-before.jpg`: Build 1, as Claude Code saw it in an emulator screenshot: near-black steel and a bearing
+   spot hidden behind a stiffener. The agent fixed both.
+5. Optional: `smoke-test-glb-and-vertex-colours.jpg`: The agent's first emulator test, before any design: does GLB
+   load, and do vertex colours render under unlit and PBR materials? Both did.
+
+Skip `agent-fix-after.jpg`: it looks the same as image 2. Images 1 to 3 were retaken from v1.1 on 2026-12-05.
+
 ## Testing instructions (for judges)
 1. Download `impedance-atlas-v1.1.apk` from the v1.1 release
    (https://github.com/sourishv/pico-space-program/releases/tag/v1.1) and install it on the PICO Emulator 6.2:
