@@ -142,12 +142,14 @@ The PICO Spatial SDK's glTF/GLB loading and vertex-colour support haven't been c
   Release v1.0 is superseded.
 - Repo made public on 2026-12-05 (the owner's choice), so judges need no collaborator invite. The history was
   checked first: only the noreply author address, no keys or tokens.
+- Joined the PICO XR Developer Community Discord. The demo video is public on YouTube: https://youtu.be/jAcRcO6A5j8
+  (kraftyrocks channel, restored for this). app.picospaceprogram.com sign-in still says "Coming soon".
 
 **Left for the owner (needs your accounts or decisions):**
-1. Join the PICO Space Program Discord (https://discord.gg/bCFgjmjKCr) and register at app.picospaceprogram.com.
-2. Watch demo video v2 (`setup-logs\video\impedance-atlas-demo.mp4`); narrate over it or ask for changes. Upload it
-   to YouTube as **public**.
-3. Paste `docs/submission.md` into the Devpost form and submit it yourself.
+1. Register at app.picospaceprogram.com once sign-in opens: sign in with GitHub, connect Discord, add the repo.
+2. Paste `docs/submission.md` into the Devpost form (video link https://youtu.be/jAcRcO6A5j8) and submit it yourself:
+   the rules void submissions created by bots or scripts.
+3. Optional: verify the YouTube channel by phone so the GitHub link in the video description becomes clickable.
 4. Optional: AI inspector for the Frontier Models prize once the AI credits arrive (December).
 5. Entry 2 decision by mid-December. Point it at a different track or category than entry 1.
 

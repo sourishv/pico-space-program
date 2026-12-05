@@ -88,19 +88,20 @@ python, scipy, numpy
 
 ## Checklist before submitting
 From the official rules (read on Devpost on 2026-11-29):
-- [ ] Join the PICO Space Program Discord (https://discord.gg/bCFgjmjKCr) before you submit. The rules require it.
-- [ ] Register at app.picospaceprogram.com. Entry doesn't need it, but the AI credits do, and finalists must have
+- [x] Join the PICO Space Program Discord (https://discord.gg/bCFgjmjKCr) before you submit. Joined 2026-12-05.
+- [ ] Register at app.picospaceprogram.com (sign in with GitHub, connect Discord, add the repo). On 2026-12-05 its
+      sign-in still said "Coming soon". Entry doesn't need it, but the AI credits do, and finalists must have
       registered by Feb 1 to be invited to the finale.
 - [x] License: MIT (`LICENSE`), shown in the repo's About section.
 - [x] Repo: public (https://github.com/sourishv/pico-space-program), so the judge needs no invite. Don't change the
       repo after the submission period ends until the winners are announced (around Feb 25).
 - [x] APK: `impedance-atlas-v1.1.apk` on the v1.1 GitHub release (passed the end-to-end check on 2026-12-05). It must
       stay available and unchanged until the winners are announced.
-- [ ] Video: under 3 minutes, showing the app on the emulator, and **public** on YouTube (not unlisted). For Best Use
-      of Agentic Workflow it must also explain how the AI agent built the app; the last 33 s of v2 do that.
-      v2 is `setup-logs/video/impedance-atlas-demo.mp4` (2:18, captions, no narration; git-ignored). To redo it:
-      `python tools/record_demo.py` and `python tools/record_verifier.py` (emulator running), then
-      `tools\.venv\Scripts\python tools\make_video.py`.
+- [x] Video: public on YouTube, https://youtu.be/jAcRcO6A5j8 (2:18, uploaded 2026-12-05 to the kraftyrocks channel).
+      For Best Use of Agentic Workflow it must explain how the agent built the app; the last 33 s do that.
+      The source is `setup-logs/video/impedance-atlas-demo.mp4`; the upload is a 9.4 MB re-encode of it
+      (`impedance-atlas-demo-youtube.mp4`, both git-ignored). To redo it: `python tools/record_demo.py` and
+      `python tools/record_verifier.py` (emulator running), then `tools\.venv\Scripts\python tools\make_video.py`.
 - [ ] Description: inspiration, how it was built (AI tools and models), track and categories, future plans. All of
       these are above.
 - [x] Keep the Claude Code chat history (the sponsor may ask for it): kept 365 days via `cleanupPeriodDays`.
