@@ -148,10 +148,17 @@ The PICO Spatial SDK's glTF/GLB loading and vertex-colour support haven't been c
 **Left for the owner (needs your accounts or decisions):**
 1. Register at app.picospaceprogram.com once sign-in opens: sign in with GitHub, connect Discord, add the repo.
 2. Paste `docs/submission.md` into the Devpost form (video link https://youtu.be/jAcRcO6A5j8) and submit it yourself:
-   the rules void submissions created by bots or scripts.
-3. Optional: verify the YouTube channel by phone so the GitHub link in the video description becomes clickable.
-4. Optional: AI inspector for the Frontier Models prize once the AI credits arrive (December).
-5. Entry 2 decision by mid-December. Point it at a different track or category than entry 1.
+   the rules void submissions created by bots or scripts. Press Submit (a saved draft is not an entry), then save the
+   submission page as a PDF: the rules say to keep a copy, and the sponsor won't provide one.
+3. Before Dec 28, on the laptop: add `"cleanupPeriodDays": 365` to `~/.claude/settings.json` there, or copy its
+   transcripts for this project somewhere safe. Claude Code deletes sessions after 30 days by default, the sponsor may
+   ask for the chat history, and the Nov 28 sessions (plan, asset pipeline, app scaffold) exist only on the laptop.
+   The build PC already keeps everything for a year.
+4. From Feb 1, 12:00 PT until the winners are announced (around Feb 25): no commits, and no changes to the APK release
+   or the video. Answer sponsor emails promptly: they may ask for the chat history, and winners for ID and tax forms.
+5. Optional: verify the YouTube channel by phone so the GitHub link in the video description becomes clickable.
+6. Optional: AI inspector for the Frontier Models prize once the AI credits arrive (December).
+7. Entry 2 decision by mid-December. Point it at a different track or category than entry 1.
 
 ## Milestones
 | By | Milestone |

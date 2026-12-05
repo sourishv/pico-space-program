@@ -120,5 +120,9 @@ From the official rules (read on Devpost on 2026-11-29):
 - [ ] Description: inspiration, how it was built (AI tools and models), track and categories, future plans. All of
       these are above.
 - [x] Keep the Claude Code chat history (the sponsor may ask for it): kept 365 days via `cleanupPeriodDays`.
-- [ ] Fill in and submit the form yourself. The rules void submissions created by bots or scripts.
+- [ ] Eligibility (yours to confirm): 18+, a legal resident of an eligible country, not an employee (or family or
+      household member of one) of the sponsor XR Bootcamp, of PICO or its affiliates (ByteDance included), of Devpost
+      or of a judge, and no contract that bars you from entering.
+- [ ] Fill in and submit the form yourself. The rules void submissions created by bots or scripts. Press Submit (a
+      saved draft is not an entry), then save the submission page as a PDF: the rules say to keep a copy.
 - [ ] Screenshots: `docs/media/`
