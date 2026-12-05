@@ -76,14 +76,15 @@ kotlin, android, jetpack-compose, pico-spatial-sdk, pico-cli, pico-emulator, cla
 python, scipy, numpy
 
 ## Image gallery (upload in this order, from `docs/media/`)
-1. `spectrum-north-bearing-month-12.jpg`: One spectrum, one 3D curve: the Bode plots are its shadows on the wall and
-   floor. The white beads are the real measured points (north bearing, month 12).
-2. `girder-month-12.jpg`: The 1.2 m girder at true scale, with 8 spots coloured by coating health. Month 12: the drip
-   edge has failed and rusted, and the north bearing is at Caution.
+Devpost captions are limited to 140 characters; each one below is 134 to 138.
+1. `spectrum-north-bearing-month-12.jpg`: One spectrum, one 3D curve: the Bode plots are its shadows on wall and
+   floor. White beads: real measured points (north bearing, month 12).
+2. `girder-month-12.jpg`: True-scale 1.2 m girder, 8 spots coloured by coating health. Month 12: the drip edge failed
+   and rusted; the north bearing is at Caution.
 3. `landscape-north-bearing-24-months.jpg`: 24 months as one surface: |Z| over frequency and time, coloured by phase.
-   The orange line is month 12, fitted to the real measurement; the rest is simulated.
-4. `agent-fix-before.jpg`: Build 1, as Claude Code saw it in an emulator screenshot: near-black steel and a bearing
-   spot hidden behind a stiffener. The agent fixed both.
+   Orange: month 12, fitted to real data. The rest is simulated.
+4. `agent-fix-before.jpg`: Build 1 as Claude Code saw it in an emulator screenshot: near-black steel and a bearing
+   spot hidden behind a stiffener. It fixed both.
 5. Optional: `smoke-test-glb-and-vertex-colours.jpg`: The agent's first emulator test, before any design: does GLB
    load, and do vertex colours render under unlit and PBR materials? Both did.
 
