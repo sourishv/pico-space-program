@@ -2,6 +2,7 @@
 
 **See a steel coating age, in 3D, from its electrochemical impedance.**
 A PICO OS 6 spatial app (Kotlin, PICO Spatial SDK 6.2.8) for the PICO *Build with AI* competition.
+**[Watch the 2-minute demo](https://youtu.be/jAcRcO6A5j8)**, or [run it on the free PICO Emulator](#run-it-on-the-pico-emulator-windows-free).
 
 Electrochemical impedance spectroscopy (EIS) is how corrosion engineers check whether a protective
 coating still protects. Each measurement is a spectrum: impedance magnitude and phase over six decades
@@ -31,7 +32,8 @@ Twenty-four months of inspections become a landscape you can turn in your hands.
 4. **Landscape.** Switch to *24-month landscape*: |Z| over frequency and months as a surface,
    coloured by phase, with the selected inspection riding on it.
 5. **The real measurement.** The north bearing at month 12 is a real spectrum measured on
-   2025-11-12 with a PalmSens potentiostat. Its 26 measured points float on the fitted curve as
+   2025-11-12 with a PalmSens potentiostat, using the author's
+   [EIS Analysis Tool](https://github.com/sourishv/eis-analysis-tool). Its 26 measured points float on the fitted curve as
    white beads and appear on the Nyquist plot, marked ★ REAL MEASUREMENT.
 
 ![The girder at month 12 with the time controls](docs/media/girder-month-12.jpg)
