@@ -278,5 +278,5 @@ try {
 Write-Host ''
 Write-Host 'Done. Next:' -ForegroundColor Green
 Write-Host "  1. Open a NEW terminal (PATH changed), start Claude Code in $Root and approve the PICO MCP servers."
-Write-Host '  2. Ask it: "Read PLAN.md, run the PICO smoke test on the emulator, then start the Impedance Atlas build."'
+Write-Host '  2. Ask it: "Read CLAUDE.md, run the PICO smoke test on the emulator, then start the Impedance Atlas build."'
 Write-Host '  3. If anything above is yellow, paste setup-logs\doctor.json into the chat.'

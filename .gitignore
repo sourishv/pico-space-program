@@ -35,3 +35,7 @@ setup-logs/
 /.pico/
 /.pico-setup-resources.*.tmp/
 # <<< pico-cli managed <<<
+
+# Personal planning notes and the owner's submission checklist: kept local, not public
+PLAN.md
+docs/submission.md

@@ -7,14 +7,15 @@ what the agent actually did, in order, including what didn't work.
 
 ## 1. Planning (laptop, 2026-11-28)
 
-- Read the competition pages and wrote `PLAN.md`: prizes, the four judging criteria, eligibility,
+- Read the competition pages and wrote the project plan (`PLAN.md`, kept out of the public repo because it holds
+  personal notes): prizes, the four judging criteria, eligibility,
   milestones, and a zero-cost rule (no paid services, no headset, no hardware).
 - Chose the idea from the author's own work: an EIS analysis tool and one real PalmSens measurement.
 - Wrote `eis-assets/build_assets.py`: fits a coating circuit to the real spectrum (0.29 % relative
   RMSE), simulates 24 months of ageing at 8 spots, and exports the dataset with self-checks.
 - Wrote `setup-build-pc.ps1` and tested it. The emulator could not run on the 16 GB laptop (it would
   not start with its default 6 GB of RAM; at 4 GB the PICO shell crash-looped at ~90 % CPU). The agent
-  recorded this in `PLAN.md` and moved the work to a desktop PC.
+  recorded this in the plan and moved the work to a desktop PC.
 
 ## 2. Setup on the build PC (2026-11-29)
 
@@ -35,7 +36,7 @@ writing code. It followed the plugin's rules (SpatialUI only, `PicoTheme`, no Ma
 
 ## 4. Smoke test: find out what the emulator really renders
 
-`PLAN.md` left open whether the SDK loads GLB and draws vertex colours. Instead of guessing, the agent
+The plan left open whether the SDK loads GLB and draws vertex colours. Instead of guessing, the agent
 wrote a throwaway smoke-test scene: the exported girder GLB, a GLB surface with `COLOR_0`, `MeshModel`
 quads with per-vertex colours under unlit and PBR materials, an emissive sphere, an attachment panel and
 a tap handler. It installed the scene with `pico-cli app install` and looked at it with
