@@ -89,5 +89,5 @@ month 18, turns the plot and presses Play. It checks every spot's published valu
 `eis_dataset.json` and saves a screenshot per step for a person (or a reviewing agent) to look at.
 
 The demo video ends with one real run of it. `tools/record_verifier.py` records the emulator while the
-verifier runs and timestamps every line it prints. The video shows the footage sped up, with that output
-appearing beside it in sync.
+verifier runs and timestamps every line it prints. The video replays that output sped up, beside the
+screenshots the verifier saved during the same run, each appearing as it was taken.

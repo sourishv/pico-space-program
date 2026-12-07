@@ -39,3 +39,6 @@ setup-logs/
 # Personal planning notes and the owner's submission checklist: kept local, not public
 PLAN.md
 docs/submission.md
+
+# Text-to-speech model for the video's narration (~350 MB; see tools/make_narration.py)
+tools/tts/

@@ -58,6 +58,12 @@ def main() -> None:
     if mp4.exists():
         mp4.unlink()
 
+    # Hold each shot as long as its narration (tools/make_narration.py) runs, plus a margin for the edit.
+    speech = json.loads((out / "narration" / "narration.json").read_text(encoding="utf-8"))
+
+    def hold(key: str, extra: float = 1.5) -> None:
+        time.sleep(speech[key] + extra)
+
     s = Story(a.device)
     print("== fresh start at month 0")
     run(["camera", "reset", "--device", a.device])
@@ -68,47 +74,51 @@ def main() -> None:
         pass
     time.sleep(12)
 
+    # The recorder runs at ~13 fps, so every move on camera is slow and continuous (make_video.py fills in
+    # the missing frames); moves between shots happen off camera and the edit dissolves across them.
     print("== recording")
     run(["capture", "record", "start", "--device", a.device, "--session", SESSION, "--out", str(mp4)])
     s.t0 = time.time()
     try:
         s.mark("room")
-        time.sleep(3)
-        # The recording's square eye view is wider than a square spatial screenshot: at 0.5 m the girder
-        # filled only ~63 % of the frame, and at 0.75 m the piers touched its edges.
-        s.camera({"kind": "move", "direction": "forward", "distanceMeters": 0.7, "durationMs": 3000})
+        time.sleep(1.5)
+        # make_video.py finds where this first move starts in the footage to line the marks up with it.
+        s.mark("approach")
+        s.camera({"kind": "move", "direction": "forward", "distanceMeters": 0.7, "durationMs": 4500})
+        time.sleep(max(0.0, speech["room"] - 4.0))
         s.mark("girder")
-        time.sleep(4)
-        s.act(text="▶ Play 24 months")
+        hold("girder")
         s.mark("play")
-        time.sleep(12.5)
+        s.act(text="▶ Play 24 months")
+        time.sleep(13)  # Play steps through the 9 inspections
         s.mark("aged")
-        time.sleep(2)
-        s.month(6)
-        s.mark("month12")
-        time.sleep(3)
-        s.act(semantic_id="girder.spot.bearing_n")
+        hold("aged")
         s.mark("inspect")
-        time.sleep(3)
-        # One continuous move to the spectrum volume, which opens to the right of the girder.
-        s.camera({"kind": "move", "direction": "backward", "distanceMeters": 0.7, "durationMs": 1800},
-                 {"kind": "in-place", "horizontalDegrees": 52, "verticalDegrees": 0, "durationMs": 2200},
-                 {"kind": "move", "direction": "forward", "distanceMeters": 0.7, "durationMs": 2200})
+        s.month(6)
+        s.act(semantic_id="girder.spot.bearing_n")
+        hold("inspect", 1.0)
+        s.mark("to_spectrum")  # off camera: to a close view of the spectrum, from its left
+        s.camera({"kind": "move", "direction": "backward", "distanceMeters": 0.7, "durationMs": 900},
+                 {"kind": "in-place", "horizontalDegrees": 46, "verticalDegrees": -3, "durationMs": 900},
+                 {"kind": "move", "direction": "forward", "distanceMeters": 1.25, "durationMs": 900},
+                 {"kind": "move", "direction": "left", "distanceMeters": 0.12, "durationMs": 600})
+        time.sleep(1.0)
         s.mark("spectrum")
-        time.sleep(6)
-        s.mark("turning")
-        for act in ("turn_left", "turn_left", "turn_right", "turn_right", "reset_view"):
-            s.act(semantic_id="spectrum.plot", action=act)
-            time.sleep(0.9)
-        s.act(text="Later ▶")
+        hold("spectrum")
+        s.mark("walk")  # walk past the curve: one slow sideways move, so parallax shows its depth
+        s.camera({"kind": "move", "direction": "right", "distanceMeters": 0.42,
+                  "durationMs": int(max(7.0, speech["walk"]) * 1000)})
+        time.sleep(1.5)
         s.mark("month18")
-        time.sleep(4)
-        # The landscape comes last, so its caption never sits over the curve view.
-        s.act(text="24-month landscape")
+        s.act(text="Later ▶")
+        # Step back to bring the report panel (the failed reading) into view.
+        s.camera({"kind": "move", "direction": "backward", "distanceMeters": 0.4, "durationMs": 3000})
+        hold("month18")
         s.mark("landscape")
-        time.sleep(6)
+        s.act(text="24-month landscape")
+        hold("landscape", 4.0)
         s.mark("end")
-        time.sleep(2)
+        time.sleep(1)
     finally:
         run(["capture", "record", "stop", "--session", SESSION], timeout=300)
         run(["camera", "reset", "--device", a.device])

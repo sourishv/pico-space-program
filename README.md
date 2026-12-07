@@ -2,7 +2,7 @@
 
 **See a steel coating age, in 3D, from its electrochemical impedance.**
 A PICO OS 6 spatial app (Kotlin, PICO Spatial SDK 6.2.8) for the PICO *Build with AI* competition.
-**[Watch the 2-minute demo](https://youtu.be/jAcRcO6A5j8)**, or [run it on the free PICO Emulator](#run-it-on-the-pico-emulator-windows-free).
+**[Watch the 2-minute demo](https://youtu.be/X7m4Vzu5lxo)**, or [run it on the free PICO Emulator](#run-it-on-the-pico-emulator-windows-free).
 
 Electrochemical impedance spectroscopy (EIS) is how corrosion engineers check whether a protective
 coating still protects. Each measurement is a spectrum: impedance magnitude and phase over six decades
@@ -73,11 +73,14 @@ To build it yourself:
 
 In the emulator, aim with the mouse and click to pinch: click a spot to inspect it, drag the spectrum box to turn it.
 
-The demo video is made the same way. `python tools\record_demo.py` plays a fixed story through the
-app's accessibility actions and typed emulator camera moves while `pico-cli` records.
+The demo video is made the same way. `tools\.venv\Scripts\python tools\make_narration.py` speaks the
+narration with Kokoro, a free open-source text-to-speech model that runs locally (setup in the script).
+`python tools\record_demo.py` plays a fixed story through the app's accessibility actions and typed
+emulator camera moves while `pico-cli` records, holding each shot as long as its narration.
 `python tools\record_verifier.py` records a real run of the end-to-end check, with every line it prints.
-Then `tools\.venv\Scripts\python tools\make_video.py` adds the title, captions, the segment on how the
-agent built and verified the app, and the closing card (free ffmpeg from `imageio-ffmpeg`).
+Then `tools\.venv\Scripts\python tools\make_video.py` cuts the shots, fills in frames during camera moves
+(the emulator records at ~13 fps), lays in the narration and captions, and adds the segment on how the
+agent built and verified the app (free ffmpeg from `imageio-ffmpeg`).
 
 ## How it is built
 

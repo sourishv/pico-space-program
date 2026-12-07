@@ -1,23 +1,28 @@
-"""Turn the raw emulator recordings into the demo video: title card, the app with captions timed from the
-recorded step marks, how the agent built and verified it, closing card. Uses the ffmpeg bundled with
-imageio-ffmpeg (free) and Pillow.
+"""Turn the raw emulator recordings into the narrated demo video: title card, the app (shots cut from the
+recording, joined by dissolves, captions in step with the narration), how the agent built and verified it,
+closing card. Uses the ffmpeg bundled with imageio-ffmpeg, Pillow and numpy (all free).
 
     tools\\.venv\\Scripts\\python tools\\make_video.py
-    (setup: py -3 -m venv tools\\.venv && tools\\.venv\\Scripts\\pip install imageio-ffmpeg pillow)
+    (setup: py -3 -m venv tools\\.venv && tools\\.venv\\Scripts\\pip install imageio-ffmpeg pillow numpy soundfile)
 
 Input:  setup-logs/video/raw-demo.mp4 + raw-demo-marks.json (from tools/record_demo.py)
-        setup-logs/video/raw-verifier.mp4 + raw-verifier-lines.json (from tools/record_verifier.py)
+        setup-logs/video/narration/*.wav + narration.json (from tools/make_narration.py)
+        setup-logs/video/raw-verifier-lines.json + the screenshots it names (from tools/record_verifier.py)
         docs/media/agent-fix-before.jpg + agent-fix-after.jpg (the agent's screenshots of builds 1 and 2)
 Output: setup-logs/video/impedance-atlas-demo.mp4
 """
 from __future__ import annotations
 
+import hashlib
 import json
+import math
 import re
 import subprocess
 from pathlib import Path
 
 import imageio_ffmpeg
+import numpy as np
+import soundfile as sf
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,10 +34,28 @@ FONT = "C:/Windows/Fonts/segoeui.ttf"
 FONT_BOLD = "C:/Windows/Fonts/segoeuib.ttf"
 MONO = "C:/Windows/Fonts/consola.ttf"
 MONO_BOLD = "C:/Windows/Fonts/consolab.ttf"
-# The recordings run ~3 s behind the step marks and the verifier's output lines (measured from frame
-# differences), so captions and output lines shift by LAG.
-LAG = 2.8
-ENCODE = ["-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "medium", "-crf", "20", "-r", str(FPS)]
+ENCODE = ["-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "medium", "-crf", "18", "-r", str(FPS)]
+XFADE = 0.5   # dissolve between shots and parts
+GAP = 0.45    # least silence between two narration lines
+RATE = 24000  # narration sample rate (make_narration.py)
+# The emulator records at ~13 fps, unevenly. Shots with camera motion get the missing frames filled in by
+# motion-compensated interpolation; elsewhere repeating frames is invisible.
+INTERP = "minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1"
+
+# The app shots, in raw-recording time. A time is (mark from record_demo.py, seconds after it): after the mark
+# plus the recorder's lag, or with "change", after the first visible change in the footage following the mark
+# (a pico-cli interact call takes 1-3 s, varying, before its effect shows). Each shot: where it starts, its
+# narration lines (each starts at its time, or GAP after the line before, whichever is later), whether it
+# has camera motion, and how long it runs on after its last line.
+SHOTS = [
+    (("room", 0.2), [("room", ("room", 0.5)), ("girder", ("girder", -3.0))], True, 0.9),
+    (("play", -0.6, "change"), [("play", ("play", -0.1, "change")), ("aged", ("aged", -2.4))], False, 0.9),
+    (("inspect", -0.5, "change"), [("inspect", ("inspect", -0.2, "change"))], False, 0.9),
+    (("spectrum", 0.3), [("spectrum", ("spectrum", 0.5)), ("walk", ("walk", 0.0))], True, 0.8),
+    (("month18", -0.4, "change"), [("month18", ("month18", -0.1, "change"))], True, 1.0),
+    (("landscape", -0.5, "change"), [("landscape", ("landscape", 0.0, "change"))], False, 2.5),
+]
+CAPTIONED = [key for _, lines, _, _ in SHOTS for key, _ in lines]
 
 
 def font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
@@ -51,20 +74,63 @@ def ohms(v: float) -> str:
     return f"{v} Ω"
 
 
-def captions() -> dict[str, str]:
+def spoken_ohms(v: float) -> str:
+    """ohms() for the narrator: 659 kΩ -> '659 kilo-ohms'."""
+    num, unit = ohms(v).split()
+    num = num[:-2] if num.endswith(".0") else num
+    return f"{num} {dict(GΩ='giga-ohms', MΩ='mega-ohms', kΩ='kilo-ohms', Ω='ohms')[unit]}"
+
+
+def story() -> dict[str, tuple[str, str]]:
+    """Each part of the video: (on-screen caption, what the narrator says). Kept in step on purpose, so the
+    captions are also subtitles. The spoken text spells out what a text-to-speech voice would misread."""
     data = json.loads((ROOT / "eis-assets" / "out" / "eis_dataset.json").read_text(encoding="utf-8"))
     bn = next(l for l in data["locations"] if l["id"] == "bearing_n")["runs"]
+    m12, m18 = bn[6]["z_mag_lowest_f_ohm"], bn[7]["z_mag_lowest_f_ohm"]
+    n_meas = len(data["measured"]["frequency_hz"])
     return {
-        "room": "A 1.2 m steel girder at true scale in your room. EIS inspects its coating at 8 spots.",
-        "girder": "Each spot glows with its coating health, from |Z| at 0.1 Hz: green ≥ 10 MΩ, red < 100 kΩ.",
-        "play": "Play 24 months. The coating ages: the drip edge fails first, then the bearings.",
-        "aged": "Month 24. Rust has spread where the coating failed.",
-        "month12": "Back to month 12.",
-        "inspect": f"Tap the north bearing. Its month-12 spectrum is a real potentiostat measurement ({ohms(bn[6]['z_mag_lowest_f_ohm'])}).",
-        "spectrum": "One spectrum is one 3D curve: frequency, |Z| and phase. The Bode plots are its shadows on the wall and the floor.",
-        "turning": "Turn it in your hands. The white beads are the 26 measured points, sitting on the fitted circuit.",
-        "landscape": "24 months as a landscape: |Z| over frequency and time, coloured by phase.",
-        "month18": f"Month 18: the bearing has failed ({ohms(bn[7]['z_mag_lowest_f_ohm'])} at 0.1 Hz).",
+        "title": ("",
+                  "Impedance Atlas. An impedance spectrum is one three-D curve, and the classic Bodie plots are "
+                  "its shadows."),
+        "room": ("A 1.2 m steel girder at true scale in your room. Impedance spectroscopy (EIS) inspects its "
+                 "coating at 8 spots.",
+                 "A one point two metre steel girder sits at true scale in your room. Impedance spectroscopy "
+                 "inspects its coating at eight spots."),
+        "girder": ("Each spot glows with its coating health, from |Z| at 0.1 Hz: green ≥ 10 MΩ, red < 100 kΩ.",
+                   "Each spot glows with its coating health, read at a tenth of a hertz. Green is above ten "
+                   "mega-ohms. Red is below a hundred kilo-ohms."),
+        "play": ("Play 24 months. The coating ages: the drip edge fails first, then the bearings.",
+                 "Play twenty-four months, and the coating ages. The drip edge fails first, then the bearings."),
+        "aged": ("Month 24. Rust has spread where the coating failed.",
+                 "By month twenty-four, rust has spread wherever the coating failed."),
+        "inspect": (f"Back at month 12, tap the north bearing. Its spectrum is a real potentiostat measurement "
+                    f"({ohms(m12)} at 0.1 Hz).",
+                    f"Back at month twelve, tap the north bearing. Its spectrum is a real potentiostat "
+                    f"measurement: {spoken_ohms(m12)}."),
+        "spectrum": ("One spectrum is one 3D curve: frequency, |Z| and phase. The Bode plots are its shadows on "
+                     "the wall and the floor.",
+                     "Here, one spectrum is one curve through frequency, impedance and phase. The Bodie plots "
+                     "are its shadows, on the wall and on the floor."),
+        "walk": (f"Walk past it: it holds its shape in space. The white beads are the {n_meas} measured points, "
+                 f"sitting on the fitted circuit.",
+                 f"Walk past it, and it holds its shape in space. The white beads are the {n_meas} measured "
+                 f"points, sitting on the fitted circuit."),
+        "month18": (f"Month 18: the bearing has failed ({ohms(m18)} at 0.1 Hz).",
+                    f"Step forward to month eighteen. The bearing has failed: {spoken_ohms(m18)}."),
+        "landscape": ("All 24 months as one landscape: |Z| over frequency and time, coloured by phase.",
+                      "And here are all twenty-four months as one landscape, coloured by phase."),
+        "fix": ("It took spatial screenshots with the PICO CLI, saw near-black steel and a bearing spot hidden "
+                "behind a stiffener, and fixed both.",
+                "Claude Code built this app, and checked every build on the emulator with spatial screenshots "
+                "from the Pico C L I. In build one, it saw near-black steel and a hidden bearing spot, and fixed "
+                "both."),
+        "verifier": ("The agent's verifier drives the app only through its accessibility actions, and checks "
+                     "every value against the dataset.",
+                     "Its verifier drives the app only through accessibility actions, and checks every value "
+                     "against the dataset. This is one real run, sped up."),
+        "outro": ("",
+                  "One spectrum is a real measurement. Every other spectrum is simulated from its fitted "
+                  "circuit. Built with Claude Code and the Pico C L I."),
     }
 
 
@@ -197,39 +263,107 @@ def ff(*args: str) -> None:
     subprocess.run([FFMPEG, "-y", "-loglevel", "error", *args], check=True)
 
 
-def app_segment(work: Path) -> Path:
-    """Square headset view on the left, caption panel on the right."""
+def gray_frames(path: Path, start: float, length: float, fps: int = 10) -> np.ndarray:
+    r = subprocess.run([FFMPEG, "-loglevel", "error", "-ss", f"{start:.2f}", "-t", f"{length:.2f}", "-i", str(path),
+                        "-vf", f"fps={fps},scale=216:216,format=gray", "-f", "rawvideo", "-"],
+                       capture_output=True, check=True)
+    return np.frombuffer(r.stdout, np.uint8).reshape(-1, 216, 216).astype(np.float32)
+
+
+def recorder_lag(raw: Path, marks: dict[str, float]) -> float:
+    """Seconds the footage runs behind the marks: where the first camera move (mark 'approach') starts."""
+    start = marks["approach"]
+    a = gray_frames(raw, start, 15)
+    moving = np.flatnonzero(np.abs(np.diff(a, axis=0)).mean(axis=(1, 2)) > 1.0)
+    if not moving.size:
+        raise SystemExit("could not find the first camera move in raw-demo.mp4")
+    return round(moving[0] / 10, 2)
+
+
+def first_change(raw: Path, start: float, within: float = 8.0) -> float:
+    """Raw time of the first visible change in a still view after start (an action's effect showing)."""
+    a = gray_frames(raw, start, within)
+    changed = np.flatnonzero(np.abs(np.diff(a, axis=0)).max(axis=(1, 2)) > 40)
+    if not changed.size:
+        raise SystemExit(f"no change in raw-demo.mp4 within {within} s of {start:.1f} s")
+    return start + (changed[0] + 1) / 10
+
+
+Part = tuple[Path, float, list[tuple[str, float]]]  # clip, its length, (narration, start within the clip)
+
+
+def app_shots(work: Path, speech: dict[str, float], caps: dict[str, str]) -> list[Part]:
     raw = VID / "raw-demo.mp4"
-    marks = json.loads((VID / "raw-demo-marks.json").read_text(encoding="utf-8"))
+    marks = {m["key"]: m["t"] for m in json.loads((VID / "raw-demo-marks.json").read_text(encoding="utf-8"))}
+    lag = recorder_lag(raw, marks)
+    print(f"  recorder lag {lag:.2f} s")
     total = duration(raw)
-    caps = captions()
-    panel_png(work / "panel-base.png", None)
-    inputs = ["-i", str(raw), "-i", str(work / "panel-base.png")]
-    chain = ("[0:v]scale=1080:1080,setsar=1,fps=30,pad=1920:1080:0:0:color=0x10161e[v0];"
-             "[v0][1:v]overlay=1080:0[v1]")
-    last, n = "v1", 2
-    shown = [m for m in marks if m["key"] in caps]
-    for i, m in enumerate(marks):
-        text = caps.get(m["key"])
-        if not text:
-            continue
-        start = m["t"] + LAG
-        later = [mm for mm in marks[i + 1:] if mm["key"] != "end"]  # the last caption runs to the end
-        end = (later[0]["t"] + LAG) if later else total
-        end = min(max(end, start + 2.5), total)
-        png = work / f"panel-{n:02d}-{m['key']}.png"
-        panel_png(png, text, f"{shown.index(m) + 1} / {len(shown)}")
-        inputs += ["-i", str(png)]
-        chain += f";[{last}][{n}:v]overlay=1080:0:enable='between(t,{start:.2f},{end:.2f})'[v{n}]"
-        last = f"v{n}"
-        n += 1
-    out = work / "main.mp4"
-    ff(*inputs, "-filter_complex", chain, "-map", f"[{last}]", *ENCODE, str(out))
+    changes: dict[str, float] = {}
+
+    def at(ref: tuple) -> float:
+        if len(ref) == 3:  # after the action's first visible effect
+            if ref[0] not in changes:
+                changes[ref[0]] = first_change(raw, marks[ref[0]] + lag)
+                print(f"  {ref[0]}: first change {changes[ref[0]] - marks[ref[0]] - lag:.1f} s after its mark")
+            return changes[ref[0]] + ref[1]
+        return marks[ref[0]] + lag + ref[1]
+
+    parts: list[Part] = []
+    for n, (start_ref, lines, moving, run_on) in enumerate(SHOTS):
+        t0 = at(start_ref)
+        placed, end = [], t0
+        for key, ref in lines:
+            t = max(at(ref), end + GAP if placed else at(ref))
+            placed.append((key, t - t0))
+            end = t + speech[key]
+        length = end + run_on - t0
+        if t0 + length > total:
+            print(f"  shot {n}: footage ends {t0 + length - total:.1f} s early; holding its last frame")
+        pngs = []
+        for key, _ in placed:
+            pngs.append(work / f"panel-{key}.png")
+            panel_png(pngs[-1], caps[key], f"{CAPTIONED.index(key) + 1} / {len(CAPTIONED)}")
+        inputs = ["-ss", f"{t0:.2f}", "-t", f"{length + 1:.2f}", "-i", str(raw)]
+        for png in pngs:
+            inputs += ["-i", str(png)]
+        chain = (f"[0:v]scale=1080:1080,setsar=1,{INTERP if moving else f'fps={FPS}'},"
+                 f"tpad=stop_mode=clone:stop_duration=3,trim=duration={length:.2f},setpts=PTS-STARTPTS,"
+                 f"pad={W}:{H}:0:0:color=0x10161e[v0]")
+        last = "v0"
+        for i, (key, t) in enumerate(placed, 1):
+            when = "" if i == 1 else f":enable='gte(t,{max(0.0, t - 0.2):.2f})'"
+            chain += f";[{last}][{i}:v]overlay=1080:0{when}[v{i}]"
+            last = f"v{i}"
+        out = work / f"shot-{n}.mp4"
+        # Re-encode only when something that goes into the shot changed (interpolation is slow).
+        key = json.dumps([inputs, chain, ENCODE, raw.stat().st_mtime, [hashlib.sha1(png.read_bytes()).hexdigest() for png in pngs]])
+        stamp = out.with_suffix(".key")
+        if not (out.exists() and stamp.exists() and stamp.read_text(encoding="utf-8") == key):
+            ff(*inputs, "-filter_complex", chain, "-map", f"[{last}]", *ENCODE, str(out))
+            stamp.write_text(key, encoding="utf-8")
+        parts.append((out, length, placed))
+        print(f"  shot {n}: raw {t0:6.1f}-{t0 + length:6.1f} s ({length:4.1f} s), "
+              + ", ".join(f"{k}@{t:.1f}" for k, t in placed))
+    return parts
+
+
+def still_part(work: Path, name: str, frames: list[tuple[Path, float]], length: float) -> Path:
+    """A clip from stills: each frame dissolves in at its time."""
+    inputs: list[str] = []
+    for png, _ in frames:
+        inputs += ["-loop", "1", "-t", f"{length:.2f}", "-i", str(png)]
+    chain = f"[0:v]fps={FPS},format=yuv420p,setsar=1[s0]"
+    for i, (_, t) in enumerate(frames[1:], 1):
+        chain += (f";[{i}:v]fps={FPS},format=yuv420p,setsar=1[i{i}];"
+                  f"[s{i - 1}][i{i}]xfade=transition=fade:duration=0.6:offset={t:.2f}[s{i}]")
+    out = work / f"{name}.mp4"
+    ff(*inputs, "-filter_complex", chain, "-map", f"[s{len(frames) - 1}]", "-t", f"{length:.2f}",
+       *ENCODE, str(out))
     return out
 
 
-def fix_segment(work: Path) -> Path:
-    """The agent's screenshot of build 1, then the fixed build beside it."""
+def fix_part(work: Path, speech: dict[str, float], caps: dict[str, str]) -> Part:
+    """The agent's screenshot of build 1; the fixed build fades in beside it as the narration says so."""
     iw, ih, top = 864, 486, 262
     xs = (72, W - 72 - iw)
     shots = [Image.open(MEDIA / name).convert("RGB").resize((iw, ih), Image.LANCZOS)
@@ -242,102 +376,160 @@ def fix_segment(work: Path) -> Path:
         d.text((72, 70), "HOW IT WAS BUILT", font=font(26, True), fill=(110, 170, 255))
         d.text((72, 112), "Claude Code built the app, looking at every build on the emulator.",
                font=font(48, True), fill=(255, 255, 255))
-        for i in range(2):
-            box = [xs[i] - 2, top - 2, xs[i] + iw + 1, top + ih + 1]
-            if i < k:
-                img.paste(shots[i], (xs[i], top))
-                d.rectangle(box, outline=(60, 74, 90), width=2)
-                d.text((xs[i], top + ih + 22), labels[i], font=font(32, True), fill=(225, 232, 240))
-            else:
-                d.rectangle(box, fill=(20, 27, 36), outline=(45, 56, 70), width=2)
+        for i in range(k):
+            img.paste(shots[i], (xs[i], top))
+            d.rectangle([xs[i] - 2, top - 2, xs[i] + iw + 1, top + ih + 1], outline=(60, 74, 90), width=2)
+            d.text((xs[i], top + ih + 22), labels[i], font=font(32, True), fill=(225, 232, 240))
         y = 856
-        for ln in wrap(d, "It took spatial screenshots with the PICO CLI, saw near-black steel and a bearing spot "
-                          "hidden behind a stiffener, and fixed both.", font(40), W - 144):
+        for ln in wrap(d, caps["fix"], font(40), W - 144):
             d.text((72, y), ln, font=font(40), fill=(220, 230, 240))
             y += 56
         frames.append(work / f"agent-fix-{k}.png")
         img.save(frames[-1])
-    out = work / "agent-fix.mp4"
-    ff("-loop", "1", "-t", "3.0", "-i", str(frames[0]), "-loop", "1", "-t", "5.6", "-i", str(frames[1]),
-       "-filter_complex", "[0:v]fps=30,format=yuv420p,setsar=1[a];[1:v]fps=30,format=yuv420p,setsar=1[b];"
-       "[a][b]xfade=transition=fade:duration=0.6:offset=2.4,fade=t=in:st=0:d=0.5[v]",
-       "-map", "[v]", *ENCODE, str(out))
-    return out
+    lead = 0.6
+    length = lead + speech["fix"] + 2.4
+    after = lead + speech["fix"] - 1.8  # about when the narration reaches "and fixed both"
+    return still_part(work, "agent-fix", [(frames[0], 0.0), (frames[1], after)], length), length, [("fix", lead)]
 
 
-def verifier_segment(work: Path) -> Path:
-    """The recorded verifier run, sped up, with the lines it printed appearing in step beside it."""
-    raw = VID / "raw-verifier.mp4"
+def gallery_png(path: Path, shot: Path | None) -> None:
+    """The left pane of the verifier part: the newest screenshot the verifier took, as it saved it."""
+    img = Image.new("RGB", (H, H), (12, 17, 24))
+    d = ImageDraw.Draw(img)
+    d.text((60, 120), "WHAT THE VERIFIER SAW", font=font(26, True), fill=(110, 170, 255))
+    if shot is None:
+        d.text((H // 2, H // 2), "installing and launching the app…", font=font(34), fill=(130, 145, 160),
+               anchor="mm")
+    else:
+        sw = H - 120
+        pic = Image.open(shot).convert("RGB")
+        pic = pic.resize((sw, round(pic.height * sw / pic.width)), Image.LANCZOS)
+        top = (H - pic.height) // 2
+        img.paste(pic, (60, top))
+        d.rectangle([58, top - 2, 60 + sw + 1, top + pic.height + 1], outline=(60, 74, 90), width=2)
+        d.text((60, top + pic.height + 24), "screenshot " + shot.name, font=mono(24), fill=(150, 165, 180))
+    img.save(path)
+
+
+def verifier_part(work: Path, speech: dict[str, float], caps: dict[str, str]) -> Part:
+    """One real verifier run, sped up: its output beside the screenshots it took along the way."""
     log = json.loads((VID / "raw-verifier-lines.json").read_text(encoding="utf-8"))
     if log["exit_code"] != 0:
         raise SystemExit("The recorded verifier run did not pass; record it again with tools/record_verifier.py")
     lines = log["lines"]
-    start = max(0.0, lines[0]["t"] + LAG - 1.0)
-    end = min(duration(raw), lines[-1]["t"] + LAG + 2.0)
-    speed = max(1, round((end - start) / 24))
-    hold = 2.5  # freeze on the verdict
-    seg = (end - start) / speed
+    t_first, t_last = lines[0]["t"], lines[-1]["t"]
+    lead, hold = 0.6, 2.5
+    speed = math.ceil((t_last - t_first) / max(15.0, speech["verifier"] + 4))
+    run_len = (t_last - t_first) / speed
+    length = lead + run_len + hold
     step = f"THE VERIFIER · ONE REAL RUN AT {speed}× SPEED"
-    caption = ("The agent's verifier drives the app only through its accessibility actions, and checks every "
-               "value against the dataset.")
 
-    # One panel per moment the output changed; lines printed within one frame share a panel.
-    events: list[tuple[float, int]] = []
+    events: list[tuple[float, int, Path | None]] = []  # (time in the clip, lines printed, newest screenshot)
+    shot: Path | None = None
     for i, ln in enumerate(lines):
-        t = max(0.0, (ln["t"] + LAG - start) / speed)
+        m = re.match(r"\s*screenshot (\S+\.png)", ln["line"])
+        if m:
+            shot = ROOT / m.group(1).replace("\\", "/")
+        t = lead + (ln["t"] - t_first) / speed
         if events and t - events[-1][0] < 1 / FPS:
-            events[-1] = (events[-1][0], i + 1)
+            events[-1] = (events[-1][0], i + 1, shot)
         else:
-            events.append((t, i + 1))
-    frames = [(0.0, work / "verifier-000.png")]
-    verifier_panel(frames[0][1], caption, step, [])
-    for k, (t, count) in enumerate(events, 1):
-        png = work / f"verifier-{k:03d}.png"
-        verifier_panel(png, caption, step, [ln["line"] for ln in lines[:count]])
-        frames.append((t, png))
-    lst = work / "verifier-panels.txt"
-    body = ""
-    for k, (t, png) in enumerate(frames):
-        until = frames[k + 1][0] if k + 1 < len(frames) else seg + hold
-        body += f"file '{png.as_posix()}'\nduration {max(until - t, 1 / FPS):.3f}\n"
-    body += f"file '{frames[-1][1].as_posix()}'\n"  # the concat demuxer needs the last file repeated
-    lst.write_text(body, encoding="utf-8")
+            events.append((t, i + 1, shot))
+    events.insert(0, (0.0, 0, None))
 
+    # Left: each new screenshot dissolves in. Right: the terminal, a new frame whenever a line is printed.
+    gallery: list[tuple[Path, float]] = []
+    seen: list[Path | None] = []
+    for t, _, shot in events:
+        if not seen or shot != seen[-1]:
+            seen.append(shot)
+            gallery.append((work / f"verifier-left-{len(gallery):02d}.png", max(0.0, t - 0.3)))
+            gallery_png(gallery[-1][0], shot)
+    left = still_part(work, "verifier-left", gallery, length)
+
+    lst, body = work / "verifier-frames.txt", ""
+    for k, (t, count, _) in enumerate(events):
+        png = work / f"verifier-right-{k:03d}.png"
+        verifier_panel(png, caps["verifier"], step, [ln["line"] for ln in lines[:count]])
+        until = events[k + 1][0] if k + 1 < len(events) else length
+        body += f"file '{png.as_posix()}'\nduration {max(until - t, 1 / FPS):.3f}\n"
+    body += f"file '{png.as_posix()}'\n"  # the concat demuxer needs the last file repeated
+    lst.write_text(body, encoding="utf-8")
     out = work / "agent-verifier.mp4"
-    ff("-ss", f"{start:.2f}", "-t", f"{end - start:.2f}", "-i", str(raw),
-       "-f", "concat", "-safe", "0", "-i", str(lst),
-       "-filter_complex",
-       f"[0:v]setpts=(PTS-STARTPTS)/{speed},scale=1080:1080,setsar=1,fps=30,"
-       f"tpad=stop_mode=clone:stop_duration={hold},format=yuv420p[l];"
-       "[1:v]fps=30,format=yuv420p,setsar=1[p];[l][p]hstack=inputs=2,fade=t=in:st=0:d=0.5[v]",
-       "-map", "[v]", "-t", f"{seg + hold:.2f}", *ENCODE, str(out))
-    return out
+    ff("-i", str(left), "-f", "concat", "-safe", "0", "-i", str(lst), "-filter_complex",
+       f"[1:v]fps={FPS},format=yuv420p,setsar=1[r];[0:v][r]hstack=inputs=2[v]", "-map", "[v]",
+       "-t", f"{length:.2f}", *ENCODE, str(out))
+    return out, length, [("verifier", lead)]
+
+
+def card_part(work: Path, name: str, title: str, lines: list[str], small: str, speech: dict[str, float],
+              lead: float, run_on: float, least: float = 0.0) -> Part:
+    card(work / f"{name}.png", title, lines, small)
+    length = max(least, lead + speech[name] + run_on)
+    return still_part(work, name, [(work / f"{name}.png", 0.0)], length), length, [(name, lead)]
 
 
 def main() -> None:
     work = VID / "build"
     work.mkdir(exist_ok=True)
-    card(work / "title.png", "Impedance Atlas",
-         ["An impedance spectrum is one 3D curve.", "The classic Bode plots are its shadows."],
-         "PICO OS 6 · Kotlin · PICO Spatial SDK 6.2.8 · recorded on the PICO Emulator")
-    card(work / "outro.png", "Impedance Atlas",
-         ["One real potentiostat measurement: north bearing, month 12.",
-          "Every other spectrum is simulated from its fitted circuit.",
-          "Built with Claude Code and the PICO CLI; tested by an agent",
-          "through the app's accessibility actions."],
-         "PICO Build with AI · Android/Kotlin track")
-    for name, secs in (("title", 4), ("outro", 7)):
-        ff("-loop", "1", "-i", str(work / f"{name}.png"), "-t", str(secs),
-           "-vf", "fade=t=in:st=0:d=0.6,format=yuv420p,setsar=1", *ENCODE, str(work / f"{name}.mp4"))
+    speech = json.loads((VID / "narration" / "narration.json").read_text(encoding="utf-8"))
+    tale = story()
+    caps = {k: c for k, (c, _) in tale.items()}
+    spoken = {k: s for k, (_, s) in tale.items()}
+    stale = [k for k in spoken if not (VID / "narration" / f"{k}.wav").exists() or k not in speech]
+    if stale:
+        raise SystemExit(f"no narration for {stale}: run tools/make_narration.py")
 
-    parts = [work / "title.mp4", app_segment(work), fix_segment(work), verifier_segment(work), work / "outro.mp4"]
-    lst = work / "concat.txt"
-    lst.write_text("".join(f"file '{p.as_posix()}'\n" for p in parts), encoding="utf-8")
+    parts: list[Part] = [card_part(
+        work, "title", "Impedance Atlas",
+        ["An impedance spectrum is one 3D curve.", "The classic Bode plots are its shadows."],
+        "PICO OS 6 · Kotlin · PICO Spatial SDK 6.2.8 · recorded on the PICO Emulator", speech, 0.7, 1.0, 4.5)]
+    parts += app_shots(work, speech, caps)
+    parts.append(fix_part(work, speech, caps))
+    parts.append(verifier_part(work, speech, caps))
+    parts.append(card_part(
+        work, "outro", "Impedance Atlas",
+        ["One real potentiostat measurement: north bearing, month 12.",
+         "Every other spectrum is simulated from its fitted circuit.",
+         "Built with Claude Code and the PICO CLI; tested by an agent",
+         "through the app's accessibility actions."],
+        "PICO Build with AI · Android/Kotlin track · narration: synthetic voice (Kokoro TTS)",
+        speech, 0.6, 2.6))
+
+    # Join the parts with dissolves; each part starts XFADE before the previous one ends.
+    starts, t = [], 0.0
+    for _, length, _ in parts:
+        starts.append(t)
+        t += length - XFADE
+    total = t + XFADE
+    inputs, chain = [], ""
+    for i, (clip, _, _) in enumerate(parts):
+        inputs += ["-i", str(clip)]
+    last = "0:v"
+    for i in range(1, len(parts)):
+        chain += f"[{last}][{i}:v]xfade=transition=fade:duration={XFADE}:offset={starts[i]:.3f}[x{i}];"
+        last = f"x{i}"
+    chain = chain.rstrip(";")
+
+    # The narration track: every line at its place, then loudness-normalised in the final encode.
+    voice = np.zeros(int((total + 1) * RATE), np.float32)
+    for (_, _, lines), start in zip(parts, starts):
+        for key, at in lines:
+            s, rate = sf.read(VID / "narration" / f"{key}.wav", dtype="float32")
+            assert rate == RATE
+            i = int((start + at) * RATE)
+            voice[i:i + len(s)] += s[: len(voice) - i]
+    wav = work / "narration-track.wav"
+    sf.write(wav, voice, RATE)
+
     out = VID / "impedance-atlas-demo.mp4"
-    ff("-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy", str(out))
+    ff(*inputs, "-i", str(wav), "-filter_complex", chain, "-map", f"[{last}]", "-map", f"{len(parts)}:a",
+       "-af", "loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000",
+       "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "medium", "-crf", "18", "-r", str(FPS),
+       "-c:a", "aac", "-b:a", "160k", "-t", f"{total:.2f}", "-movflags", "+faststart", str(out))
     print(f"wrote {out} ({duration(out):.1f} s, {out.stat().st_size / 1e6:.1f} MB)")
-    for p in parts:
-        print(f"  {p.name}: {duration(p):.1f} s")
+    for (clip, length, lines), start in zip(parts, starts):
+        print(f"  {start:6.1f} s  {clip.name:20s} {length:5.1f} s  " + ", ".join(k for k, _ in lines))
 
 
 if __name__ == "__main__":
